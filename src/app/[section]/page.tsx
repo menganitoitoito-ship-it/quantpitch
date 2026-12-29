@@ -166,6 +166,7 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
 
 function SettingsPage() {
   const staticExport = process.env.NEXT_PUBLIC_STATIC_EXPORT === 'true';
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
   const databaseConfigured = Boolean(process.env.DATABASE_URL);
   const footballKeyConfigured = Boolean(process.env.API_FOOTBALL_KEY);
   const publicFixturesEnabled = process.env.PUBLIC_FIXTURE_API_ENABLED === 'true';
@@ -183,7 +184,7 @@ function SettingsPage() {
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Conecta servicios desde el servidor. Las credenciales no se solicitan ni se guardan en el navegador.</p>
       </div>
 
-      {staticExport && <div className="rounded-xl border border-blue-500/20 bg-blue-500/[0.05] p-4 text-xs leading-5 text-blue-100"><p className="font-medium">Publicación en GitHub Pages</p><p className="mt-1 text-blue-100/70">Esta publicación incluye la interfaz y la PWA. GitHub Pages no ejecuta la API ni accede a PostgreSQL; para cargar partidos y activar la ingesta, despliega también el backend en un servicio con funciones de servidor.</p></div>}
+      {staticExport && <div className="rounded-xl border border-blue-500/20 bg-blue-500/[0.05] p-4 text-xs leading-5 text-blue-100"><p className="font-medium">¿Por qué no hay un campo para la clave?</p><p className="mt-1 text-blue-100/70">Esta web está en GitHub Pages, que solo publica la interfaz. La clave de API-Football se añade al servidor; pegarla aquí la expondría. Para probarla ahora en tu ordenador, guárdala en `.env.local` y ejecuta la app localmente.</p><a href={`${basePath}/downloads/guia-quantpitch-api-football.pdf`} className="mt-3 inline-flex items-center gap-1.5 font-medium text-blue-200 underline decoration-blue-200/50 underline-offset-2 hover:text-white">Descargar guía de configuración <ArrowUpRight className="h-3 w-3" /></a></div>}
 
       <section className="rounded-xl border border-slate-800/90 bg-[#11161f]">
         <div className="border-b border-slate-800/80 px-5 py-4">
@@ -196,7 +197,7 @@ function SettingsPage() {
       </section>
 
       <section className="rounded-xl border border-slate-800/90 bg-[#11161f]">
-        <div className="border-b border-slate-800/80 px-5 py-4"><h2 className="text-sm font-semibold text-slate-100">Configuración local</h2><p className="mt-1 text-[11px] text-slate-500">Añade estos valores a un archivo `.env` en la raíz del proyecto.</p></div>
+        <div className="border-b border-slate-800/80 px-5 py-4"><h2 className="text-sm font-semibold text-slate-100">Configuración local</h2><p className="mt-1 text-[11px] text-slate-500">Para una prueba local, añade la clave a `.env.local` en la carpeta principal del proyecto. Esta página pública no puede leer ese archivo.</p></div>
         <div className="space-y-3 p-5">
           <pre className="overflow-x-auto rounded-lg border border-slate-800 bg-[#090d13] p-4 font-mono text-[11px] leading-6 text-slate-400"><code>{'DATABASE_URL="postgresql://usuario:clave@localhost:5432/quantpitch?schema=public"\nAPI_FOOTBALL_KEY="tu-clave-del-panel-api-football"\nAPI_FOOTBALL_BASE_URL="https://v3.football.api-sports.io"'}</code></pre>
           <div className="flex gap-2 text-[10px] leading-5 text-slate-500"><CircleHelp className="mt-0.5 h-3.5 w-3.5 shrink-0" /><p>Usa `.env.example` como referencia y nunca subas `.env` a GitHub. La cuota gratuita de API-Football tiene un límite diario y la cobertura cambia por competición.</p></div>

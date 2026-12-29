@@ -17,6 +17,7 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import { FixtureBoard } from '@/components/fixtures/FixtureBoard';
+import { ApiFootballKeyForm } from '@/components/settings/ApiFootballKeyForm';
 
 const sections = {
   matches: {
@@ -167,6 +168,29 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
 function SettingsPage() {
   const staticExport = process.env.NEXT_PUBLIC_STATIC_EXPORT === 'true';
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
+  if (staticExport) {
+    return (
+      <div className="mx-auto max-w-[760px] space-y-5">
+        <div>
+          <div className="text-[10px] font-semibold uppercase tracking-[0.17em] text-emerald-300">Un paso sencillo</div>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-white">Conectar API-Football</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Para ver partidos, necesitas una cuenta gratuita en API-Football. Después pega aquí la llave que te dan.</p>
+        </div>
+
+        <section className="rounded-xl border border-slate-800/90 bg-[#11161f] p-5 sm:p-6">
+          <ol className="mb-5 space-y-3 text-xs leading-5 text-slate-300">
+            <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-400/10 font-mono text-[10px] text-emerald-300">1</span><span>Crea tu cuenta gratuita en <a href="https://dashboard.api-football.com/" target="_blank" rel="noreferrer" className="font-medium text-emerald-300 underline underline-offset-2">API-Football</a>.</span></li>
+            <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-400/10 font-mono text-[10px] text-emerald-300">2</span><span>En API-Football, copia la llave de tu cuenta.</span></li>
+            <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-400/10 font-mono text-[10px] text-emerald-300">3</span><span>Pégala aquí y pulsa «Guardar y comprobar».</span></li>
+          </ol>
+          <ApiFootballKeyForm />
+          <p className="mt-4 text-[10px] leading-5 text-slate-600">La cuenta gratuita tiene un límite diario de consultas. La llave queda guardada en este navegador y puedes quitarla cuando quieras.</p>
+        </section>
+        <a href={`${basePath}/downloads/guia-rapida-quantpitch.pdf`} className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 underline underline-offset-2 hover:text-white">Ver guía sencilla</a>
+        <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white"><ArrowUpRight className="h-3.5 w-3.5" />Volver a QuantPitch</Link>
+      </div>
+    );
+  }
   const databaseConfigured = Boolean(process.env.DATABASE_URL);
   const footballKeyConfigured = Boolean(process.env.API_FOOTBALL_KEY);
   const publicFixturesEnabled = process.env.PUBLIC_FIXTURE_API_ENABLED === 'true';

@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, ArrowUpRight, CalendarDays, CircleDashed, RefreshCw } from 'lucide-react';
 import type { CanonicalFixture } from '@/core/domain/types';
+import { ApiFootballProvider } from '@/core/providers/api-football.provider';
+import { API_FOOTBALL_LOCAL_KEY, API_FOOTBALL_LOCAL_KEY_UPDATED } from '@/core/providers/browser-api-key';
 
 interface FixturesResponse {
   data?: CanonicalFixture[];
@@ -38,19 +40,26 @@ export function FixtureBoard({ compact = false }: { compact?: boolean }) {
   const loadFixtures = useCallback(async (fixtureDate: string, signal?: AbortSignal) => {
     setLoading(true);
     setError(null);
-    if (staticExport) {
-      setLoading(false);
-      setError('El calendario en directo necesita un servidor de aplicación.');
-      return;
-    }
     try {
+      if (staticExport) {
+        const apiKey = window.localStorage.getItem(API_FOOTBALL_LOCAL_KEY);
+        if (!apiKey) throw new Error('NEEDS_API_KEY');
+        const provider = new ApiFootballProvider({ apiKey, baseUrl: 'https://v3.football.api-sports.io' });
+        setFixtures(await provider.getFixtures({ date: fixtureDate }));
+        return;
+      }
+
       const response = await fetch(`/api/v1/fixtures?date=${encodeURIComponent(fixtureDate)}`, { signal });
       const body = await response.json() as FixturesResponse;
       if (!response.ok) throw new Error(body.message ?? body.error ?? 'No se pudieron cargar los partidos.');
       setFixtures(body.data ?? []);
     } catch (caught) {
       if (caught instanceof DOMException && caught.name === 'AbortError') return;
-      setError(caught instanceof Error ? caught.message : 'No se pudieron cargar los partidos.');
+      setError(staticExport
+        ? caught instanceof Error && caught.message === 'NEEDS_API_KEY'
+          ? 'Añade tu llave gratis de API-Football para ver partidos.'
+          : 'No se pudieron cargar los partidos. Revisa la llave o inténtalo más tarde.'
+        : caught instanceof Error ? caught.message : 'No se pudieron cargar los partidos.');
       setFixtures([]);
     } finally {
       if (!signal?.aborted) setLoading(false);
@@ -63,6 +72,12 @@ export function FixtureBoard({ compact = false }: { compact?: boolean }) {
     return () => controller.abort();
   }, [date, loadFixtures]);
 
+  useEffect(() => {
+    const refreshFixtures = () => void loadFixtures(date);
+    window.addEventListener(API_FOOTBALL_LOCAL_KEY_UPDATED, refreshFixtures);
+    return () => window.removeEventListener(API_FOOTBALL_LOCAL_KEY_UPDATED, refreshFixtures);
+  }, [date, loadFixtures]);
+
   const displayTime = (iso: string) => new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 
   return (
@@ -70,13 +85,13 @@ export function FixtureBoard({ compact = false }: { compact?: boolean }) {
       <div className="flex flex-col gap-3 border-b border-slate-800/80 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div>
           <div className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-emerald-300" /><h2 className="text-sm font-semibold text-slate-100">{compact ? 'Partidos de hoy' : 'Partidos'}</h2></div>
-          <p className="mt-1 text-[11px] text-slate-500">{staticExport ? 'El sitio estático de GitHub Pages no ejecuta la API.' : 'Calendario consultado a API-Football · hora local'}</p>
+          <p className="mt-1 text-[11px] text-slate-500">Calendario de API-Football · hora local</p>
         </div>
-        {!staticExport && <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2">
           {!compact && <label className="sr-only" htmlFor="fixture-date">Fecha</label>}
           <input id={compact ? undefined : 'fixture-date'} aria-label="Fecha de partidos" type="date" value={date} onChange={(event) => setDate(event.target.value)} className="h-8 rounded-lg border border-slate-700/80 bg-[#0b1017] px-2.5 text-[11px] text-slate-300 [color-scheme:dark] focus:border-emerald-500 focus:outline-none" />
           <button type="button" onClick={() => void loadFixtures(date)} disabled={loading} className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700/80 bg-[#0b1017] text-slate-400 transition hover:text-emerald-300 disabled:opacity-50" aria-label="Actualizar partidos"><RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /></button>
-        </div>}
+        </div>
       </div>
 
       {loading ? (
@@ -85,14 +100,14 @@ export function FixtureBoard({ compact = false }: { compact?: boolean }) {
         <div className="flex min-h-40 flex-col items-center justify-center px-5 py-8 text-center">
           <AlertCircle className="h-5 w-5 text-amber-300" />
           <p className="mt-2 text-xs font-medium text-slate-300">{error}</p>
-          <p className="mt-1 max-w-md text-[10px] leading-5 text-slate-500">{staticExport ? 'GitHub Pages sirve la interfaz y la PWA, pero no puede ejecutar la API ni conectarse de forma segura a API-Football. Para activar el calendario, despliega también el backend en un servicio con funciones de servidor.' : error.includes('permisos') ? 'La consulta de datos públicos está desactivada. Revisa las condiciones de publicación y habilita el acceso en el servidor cuando tengas permiso.' : 'Configura la clave de API-Football en las variables de entorno del servidor para consultar el calendario real.'}</p>
-          {!staticExport && <Link href="/settings" className="mt-3 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-300 hover:text-emerald-200">Abrir configuración <ArrowUpRight className="h-3 w-3" /></Link>}
+          <p className="mt-1 max-w-md text-[10px] leading-5 text-slate-500">{staticExport ? 'Ve a Configuración, pega la llave gratuita de API-Football y vuelve a probar. Si ya la añadiste, comprueba que la cuenta tenga consultas disponibles.' : error.includes('permisos') ? 'La consulta de datos públicos está desactivada. Revisa las condiciones de publicación y habilita el acceso en el servidor cuando tengas permiso.' : 'Configura la clave de API-Football en las variables de entorno del servidor para consultar el calendario real.'}</p>
+          {staticExport ? <Link href="/settings" className="mt-3 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-300 hover:text-emerald-200">Conectar API-Football <ArrowUpRight className="h-3 w-3" /></Link> : <Link href="/settings" className="mt-3 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-300 hover:text-emerald-200">Abrir configuración <ArrowUpRight className="h-3 w-3" /></Link>}
         </div>
       ) : fixtures.length === 0 ? (
         <div className="flex min-h-32 flex-col items-center justify-center px-5 py-7 text-center">
           <CalendarDays className="h-4 w-4 text-slate-600" />
-          <p className="mt-2 text-xs font-medium text-slate-400">No hay partidos registrados para esta fecha</p>
-          <p className="mt-1 text-[10px] text-slate-600">La respuesta del proveedor no incluyó encuentros.</p>
+          <p className="mt-2 text-xs font-medium text-slate-400">No hay partidos disponibles para esta fecha</p>
+          <p className="mt-1 text-[10px] text-slate-600">Elige otra fecha o revisa que API-Football tenga datos para esos partidos.</p>
         </div>
       ) : (
         <div className="overflow-x-auto">

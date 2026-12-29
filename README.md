@@ -5,7 +5,7 @@ Plataforma web en español para análisis estadístico de fútbol. El proyecto p
 ## Estado actual
 
 - Dashboard responsive con estados vacíos honestos y conexión de partidos del día a API-Football.
-- Contrato desacoplado de proveedores y primer adaptador API-Football v3. La clave se queda en el servidor.
+- Conexión de API-Football desde Configuración: cada persona pega su propia llave y la app la guarda en ese navegador.
 - Validación de entrada con Zod y cálculos puros de resumen, frecuencia Over/Under e intervalo de Wilson.
 - Estimador Poisson de referencia con muestra mínima e intervalo aproximado para la media observada.
 - Modelo Prisma para partidos, equipos, jugadores, eventos, cuotas, predicciones y resultados.
@@ -18,7 +18,7 @@ La ingesta es manual. La autenticación de usuarios, comparación con resultados
 
 ## Publicación
 
-GitHub Pages publica la interfaz compilada desde `main` con el workflow `.github/workflows/pages.yml`. La publicación del repositorio está en `https://menganitoitoito-ship-it.github.io/quantpitch/`. Pages es hosting estático: el dashboard y la PWA funcionan, pero las rutas de API, PostgreSQL y la consulta de partidos requieren desplegar el backend Next.js en un servicio con funciones de servidor.
+GitHub Pages publica la interfaz compilada desde `main` con el workflow `.github/workflows/pages.yml`. La publicación del repositorio está en `https://menganitoitoito-ship-it.github.io/quantpitch/`. Cada persona puede conectar su cuenta gratuita de API-Football en Configuración y consultar partidos desde la app. La ingesta manual y el guardado de datos en PostgreSQL requieren desplegar el backend en un servicio con funciones de servidor.
 
 Para generar localmente el sitio que publica Pages, ejecuta `npm run build:pages`; el resultado queda en `out/`.
 

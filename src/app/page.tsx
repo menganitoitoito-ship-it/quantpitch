@@ -1,4 +1,7 @@
+'use client';
+
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import {
   Activity,
   ArrowUpRight,
@@ -12,6 +15,7 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import { FixtureBoard } from '@/components/fixtures/FixtureBoard';
+import { API_FOOTBALL_LOCAL_KEY, API_FOOTBALL_LOCAL_KEY_UPDATED } from '@/core/providers/browser-api-key';
 
 const metrics = [
   { label: 'Partidos analizados', value: '—', note: 'Conecta un proveedor para empezar', icon: Activity },
@@ -28,7 +32,15 @@ const coverage = [
 ];
 
 export default function DashboardPage() {
-  const providerConfigured = Boolean(process.env.API_FOOTBALL_KEY);
+  const [providerConfigured, setProviderConfigured] = useState(false);
+
+  useEffect(() => {
+    const refreshStatus = () => setProviderConfigured(Boolean(window.localStorage.getItem(API_FOOTBALL_LOCAL_KEY)));
+    refreshStatus();
+    window.addEventListener(API_FOOTBALL_LOCAL_KEY_UPDATED, refreshStatus);
+    return () => window.removeEventListener(API_FOOTBALL_LOCAL_KEY_UPDATED, refreshStatus);
+  }, []);
+
   return (
     <div className="mx-auto max-w-[1500px] space-y-6">
       <section className="relative isolate overflow-hidden rounded-2xl border border-emerald-500/20 bg-[radial-gradient(ellipse_at_75%_5%,rgba(16,185,129,0.15),transparent_38%),linear-gradient(125deg,#101820_0%,#10141c_62%,#111b1b_100%)] px-5 py-6 sm:px-7 sm:py-8">
@@ -56,8 +68,8 @@ export default function DashboardPage() {
         </div>
         <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/[0.07] pt-4 text-[11px] text-slate-400">
           <span className="inline-flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-            Sin fuente de datos conectada
+            <span className={`h-1.5 w-1.5 rounded-full ${providerConfigured ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+            {providerConfigured ? 'API-Football conectada' : 'Conecta API-Football para ver partidos'}
           </span>
           <span className="hidden h-3 w-px bg-slate-700 sm:block" />
           <span>Las métricas aparecerán cuando haya datos reales disponibles</span>
@@ -69,7 +81,7 @@ export default function DashboardPage() {
           <article key={label} className="rounded-xl border border-slate-800/90 bg-[#11161f] p-4 transition hover:border-slate-700">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-slate-500">{label}</span>
-              <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${index === 3 ? 'bg-amber-400/10 text-amber-300' : 'bg-emerald-400/10 text-emerald-300'}`}>
+              <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${index === 3 && !providerConfigured ? 'bg-amber-400/10 text-amber-300' : 'bg-emerald-400/10 text-emerald-300'}`}>
                 <Icon className="h-4 w-4" />
               </span>
             </div>

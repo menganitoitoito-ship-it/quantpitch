@@ -13,7 +13,7 @@
 ```text
 Browser
   ├─ GET /api/v1/fixtures?date=AAAA-MM-DD
-  │    └─ API-Football v3 (clave solo en servidor, caché de 60 s)
+  │    └─ API-Football v3 (llave local de la persona en PWA)
   └─ POST /api/v1/admin/sync (Bearer SYNC_SECRET)
        ├─ API-Football v3
        └─ Prisma → PostgreSQL → IngestionJobLog
@@ -36,7 +36,7 @@ El Poisson incluido es una referencia de un solo mercado basada en la media obse
 
 ## Seguridad y operación
 
-- `API_FOOTBALL_KEY` y `SYNC_SECRET` solo se leen en el servidor.
+- En la PWA estática, cada navegador guarda la llave de API-Football localmente. `API_FOOTBALL_KEY` y `SYNC_SECRET` se leen en el servidor para la ingesta a PostgreSQL.
 - La ruta de ingesta requiere un secreto Bearer independiente y limita las solicitudes a diez ligas por ejecución.
 - `.env` se excluye de Git.
 - Hay caché de 60 segundos en el endpoint de fixtures para reducir llamadas repetidas.

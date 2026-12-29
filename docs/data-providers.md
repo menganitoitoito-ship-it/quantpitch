@@ -2,7 +2,7 @@
 
 ## Adaptador implementado
 
-El adaptador inicial usa API-Football v3 mediante el contrato `FootballDataProvider`. La clave solo se lee en el servidor desde `API_FOOTBALL_KEY`; nunca se envía al navegador. El adaptador consulta ligas, temporadas, partidos, estadísticas de equipo y jugador, eventos y cuotas. Los datos ausentes se conservan como `null`.
+El adaptador inicial usa API-Football v3 mediante el contrato `FootballDataProvider`. En la PWA estática, cada persona puede guardar su propia llave en el navegador; el adaptador consulta partidos directamente a API-Football. En un despliegue con servidor, las rutas de ingesta usan `API_FOOTBALL_KEY` desde las variables del servidor. El adaptador normaliza partidos, estadísticas de equipo y jugador, eventos y cuotas. Los datos ausentes se conservan como `null`.
 
 La cobertura varía por competición, temporada y partido. API-Football expone la cobertura en el endpoint de ligas, pero indica que una cobertura marcada como disponible no garantiza que cada partido tenga ese dato. El adaptador tampoco supone que los eventos por minuto incluyan córners.
 
@@ -20,7 +20,7 @@ Los precios y límites pueden cambiar; confirma el plan en la página oficial an
 
 Tener acceso a la API no equivale automáticamente a tener permiso para redistribuir o publicar sus datos. Los términos de API-Football dicen que no conceden por sí mismos una licencia de publicación y que el uso en apuestas o productos públicos puede requerir derechos adicionales. Antes de mostrar datos en una instancia pública o usar la plataforma para apuestas, solicita confirmación escrita a API-Sports y a los titulares de derechos relevantes. Consulta sus [términos vigentes](https://www.api-football.com/terms) y [términos de API-Sports](https://api-sports.io/terms).
 
-El repositorio contiene código y ningún dato deportivo ni credencial. La API solo se consulta cuando se configura la clave en el servidor.
+El repositorio contiene código y ningún dato deportivo ni credencial. La PWA consulta la API cuando la persona añade su llave en Configuración; la ingesta en base de datos se ejecuta desde el servidor.
 
 ## Límite actual
 

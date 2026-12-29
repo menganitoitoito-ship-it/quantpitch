@@ -25,6 +25,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { API_FOOTBALL_LOCAL_KEY, API_FOOTBALL_LOCAL_KEY_UPDATED } from '@/core/providers/browser-api-key';
 
 interface NavItem {
   label: string;
@@ -125,8 +126,17 @@ function PwaControls() {
 export function AppShell({ children, providerConfigured = false }: { children: React.ReactNode; providerConfigured?: boolean }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [browserProviderConfigured, setBrowserProviderConfigured] = useState(false);
+  const providerIsConfigured = providerConfigured || browserProviderConfigured;
   const activeItem = NAV_ITEMS.find((item) => item.href === pathname);
   const sectionName = pathname === '/settings' ? 'Configuración' : activeItem?.label ?? 'QuantPitch';
+
+  useEffect(() => {
+    const refreshStatus = () => setBrowserProviderConfigured(Boolean(window.localStorage.getItem(API_FOOTBALL_LOCAL_KEY)));
+    refreshStatus();
+    window.addEventListener(API_FOOTBALL_LOCAL_KEY_UPDATED, refreshStatus);
+    return () => window.removeEventListener(API_FOOTBALL_LOCAL_KEY_UPDATED, refreshStatus);
+  }, []);
 
   return (
     <div className="flex min-h-screen bg-[#090b0f] text-slate-200">
@@ -167,7 +177,7 @@ export function AppShell({ children, providerConfigured = false }: { children: R
         <div className="border-t border-slate-800/80 px-4 py-3.5">
           <div className="flex items-center justify-between text-[10px]">
             <span className="text-slate-500">Datos deportivos</span>
-            <span className={`inline-flex items-center gap-1.5 ${providerConfigured ? 'text-emerald-300' : 'text-amber-300'}`}><span className={`h-1.5 w-1.5 rounded-full ${providerConfigured ? 'bg-emerald-400' : 'bg-amber-400'}`} />{providerConfigured ? 'API-Football' : 'Sin conectar'}</span>
+            <span className={`inline-flex items-center gap-1.5 ${providerIsConfigured ? 'text-emerald-300' : 'text-amber-300'}`}><span className={`h-1.5 w-1.5 rounded-full ${providerIsConfigured ? 'bg-emerald-400' : 'bg-amber-400'}`} />{providerIsConfigured ? 'API-Football' : 'Sin conectar'}</span>
           </div>
           <p className="mt-1.5 text-[10px] text-slate-600">Configura un proveedor para activar los análisis.</p>
         </div>

@@ -29,6 +29,7 @@ function statusLabel(status: CanonicalFixture['status']) {
 }
 
 export function FixtureBoard({ compact = false }: { compact?: boolean }) {
+  const staticExport = process.env.NEXT_PUBLIC_STATIC_EXPORT === 'true';
   const [date, setDate] = useState(localDateValue);
   const [fixtures, setFixtures] = useState<CanonicalFixture[]>([]);
   const [loading, setLoading] = useState(true);
@@ -37,6 +38,11 @@ export function FixtureBoard({ compact = false }: { compact?: boolean }) {
   const loadFixtures = useCallback(async (fixtureDate: string, signal?: AbortSignal) => {
     setLoading(true);
     setError(null);
+    if (staticExport) {
+      setLoading(false);
+      setError('El calendario en directo necesita un servidor de aplicación.');
+      return;
+    }
     try {
       const response = await fetch(`/api/v1/fixtures?date=${encodeURIComponent(fixtureDate)}`, { signal });
       const body = await response.json() as FixturesResponse;
@@ -49,7 +55,7 @@ export function FixtureBoard({ compact = false }: { compact?: boolean }) {
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
-  }, []);
+  }, [staticExport]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -64,13 +70,13 @@ export function FixtureBoard({ compact = false }: { compact?: boolean }) {
       <div className="flex flex-col gap-3 border-b border-slate-800/80 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div>
           <div className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-emerald-300" /><h2 className="text-sm font-semibold text-slate-100">{compact ? 'Partidos de hoy' : 'Partidos'}</h2></div>
-          <p className="mt-1 text-[11px] text-slate-500">Calendario consultado a API-Football · hora local</p>
+          <p className="mt-1 text-[11px] text-slate-500">{staticExport ? 'El sitio estático de GitHub Pages no ejecuta la API.' : 'Calendario consultado a API-Football · hora local'}</p>
         </div>
-        <div className="flex items-center gap-2">
+        {!staticExport && <div className="flex items-center gap-2">
           {!compact && <label className="sr-only" htmlFor="fixture-date">Fecha</label>}
           <input id={compact ? undefined : 'fixture-date'} aria-label="Fecha de partidos" type="date" value={date} onChange={(event) => setDate(event.target.value)} className="h-8 rounded-lg border border-slate-700/80 bg-[#0b1017] px-2.5 text-[11px] text-slate-300 [color-scheme:dark] focus:border-emerald-500 focus:outline-none" />
           <button type="button" onClick={() => void loadFixtures(date)} disabled={loading} className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700/80 bg-[#0b1017] text-slate-400 transition hover:text-emerald-300 disabled:opacity-50" aria-label="Actualizar partidos"><RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /></button>
-        </div>
+        </div>}
       </div>
 
       {loading ? (
@@ -79,8 +85,8 @@ export function FixtureBoard({ compact = false }: { compact?: boolean }) {
         <div className="flex min-h-40 flex-col items-center justify-center px-5 py-8 text-center">
           <AlertCircle className="h-5 w-5 text-amber-300" />
           <p className="mt-2 text-xs font-medium text-slate-300">{error}</p>
-          <p className="mt-1 max-w-md text-[10px] leading-5 text-slate-500">{error.includes('permisos') ? 'La consulta de datos públicos está desactivada. Revisa las condiciones de publicación y habilita el acceso en el servidor cuando tengas permiso.' : 'Configura la clave de API-Football en las variables de entorno del servidor para consultar el calendario real.'}</p>
-          <Link href="/settings" className="mt-3 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-300 hover:text-emerald-200">Abrir configuración <ArrowUpRight className="h-3 w-3" /></Link>
+          <p className="mt-1 max-w-md text-[10px] leading-5 text-slate-500">{staticExport ? 'GitHub Pages sirve la interfaz y la PWA, pero no puede ejecutar la API ni conectarse de forma segura a API-Football. Para activar el calendario, despliega también el backend en un servicio con funciones de servidor.' : error.includes('permisos') ? 'La consulta de datos públicos está desactivada. Revisa las condiciones de publicación y habilita el acceso en el servidor cuando tengas permiso.' : 'Configura la clave de API-Football en las variables de entorno del servidor para consultar el calendario real.'}</p>
+          {!staticExport && <Link href="/settings" className="mt-3 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-300 hover:text-emerald-200">Abrir configuración <ArrowUpRight className="h-3 w-3" /></Link>}
         </div>
       ) : fixtures.length === 0 ? (
         <div className="flex min-h-32 flex-col items-center justify-center px-5 py-7 text-center">

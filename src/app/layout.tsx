@@ -3,6 +3,8 @@ import type { Viewport } from 'next';
 import './globals.css';
 import { AppShell } from '@/components/layout/AppShell';
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
+
 export const metadata: Metadata = {
   applicationName: 'QuantPitch',
   title: {
@@ -10,7 +12,7 @@ export const metadata: Metadata = {
     template: '%s · QuantPitch',
   },
   description: 'Plataforma cuantitativa para analizar estadísticas de fútbol con datos trazables y modelos verificables.',
-  manifest: '/manifest.webmanifest',
+  manifest: `${basePath}/manifest.webmanifest`,
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
@@ -18,10 +20,10 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+      { url: `${basePath}/icons/icon-192.png`, sizes: '192x192', type: 'image/png' },
+      { url: `${basePath}/icons/icon-512.png`, sizes: '512x512', type: 'image/png' },
     ],
-    apple: '/icons/apple-touch-icon.png',
+    apple: `${basePath}/icons/apple-touch-icon.png`,
   },
 };
 

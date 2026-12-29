@@ -1,5 +1,13 @@
-const CACHE_NAME = 'quantpitch-shell-v1';
-const APP_SHELL = ['/', '/offline.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
+const CACHE_NAME = 'quantpitch-shell-v2';
+const APP_ROOT = new URL('./', self.registration.scope).href;
+const ROOT_PATH = new URL(APP_ROOT).pathname.replace(/\/$/, '');
+const APP_SHELL = [
+  APP_ROOT,
+  new URL('offline.html', APP_ROOT).href,
+  new URL('manifest.webmanifest', APP_ROOT).href,
+  new URL('icons/icon-192.png', APP_ROOT).href,
+  new URL('icons/icon-512.png', APP_ROOT).href,
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -20,8 +28,9 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
+  const appPath = ROOT_PATH || '';
 
-  if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) {
+  if (request.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(`${appPath}/`)) {
     return;
   }
 
@@ -31,16 +40,16 @@ self.addEventListener('fetch', (event) => {
         .then((response) => {
           if (response.ok) {
             const copy = response.clone();
-            void caches.open(CACHE_NAME).then((cache) => cache.put('/', copy));
+            void caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           }
           return response;
         })
-        .catch(async () => (await caches.match(request)) || (await caches.match('/')) || (await caches.match('/offline.html'))),
+        .catch(async () => (await caches.match(request)) || (await caches.match(APP_ROOT)) || (await caches.match(new URL('offline.html', APP_ROOT).href))),
     );
     return;
   }
 
-  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/')) {
+  if (url.pathname.startsWith(`${appPath}/_next/static/`) || url.pathname.startsWith(`${appPath}/icons/`)) {
     event.respondWith(
       caches.match(request).then((cached) => {
         const network = fetch(request).then((response) => {

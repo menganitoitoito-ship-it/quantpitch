@@ -11,9 +11,16 @@ Plataforma web en español para análisis estadístico de fútbol. El proyecto p
 - Modelo Prisma para partidos, equipos, jugadores, eventos, cuotas, predicciones y resultados.
 - Ingesta manual protegida por `SYNC_SECRET`, con upserts idempotentes para fixtures, equipos y estadísticas, más log de ejecuciones.
 - PWA instalable con iconos, manifest, registro de service worker y fallback offline para la aplicación.
+- Publicación estática del dashboard y PWA en GitHub Pages mediante GitHub Actions.
 - Secciones preparadas para equipos, jugadores, árbitros, mercados, comparador, predicciones, escáner e histórico.
 
 La ingesta es manual. La autenticación de usuarios, comparación con resultados reales y conexión de todos los módulos analíticos a PostgreSQL aún requieren desarrollo. Las páginas que dependen de esas piezas lo comunican y no simulan resultados.
+
+## Publicación
+
+GitHub Pages publica la interfaz compilada desde `main` con el workflow `.github/workflows/pages.yml`. La publicación del repositorio está en `https://menganitoitoito-ship-it.github.io/quantpitch/`. Pages es hosting estático: el dashboard y la PWA funcionan, pero las rutas de API, PostgreSQL y la consulta de partidos requieren desplegar el backend Next.js en un servicio con funciones de servidor.
+
+Para generar localmente el sitio que publica Pages, ejecuta `npm run build:pages`; el resultado queda en `out/`.
 
 ## Requisitos
 

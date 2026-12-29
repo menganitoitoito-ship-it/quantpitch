@@ -165,6 +165,7 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
 }
 
 function SettingsPage() {
+  const staticExport = process.env.NEXT_PUBLIC_STATIC_EXPORT === 'true';
   const databaseConfigured = Boolean(process.env.DATABASE_URL);
   const footballKeyConfigured = Boolean(process.env.API_FOOTBALL_KEY);
   const publicFixturesEnabled = process.env.PUBLIC_FIXTURE_API_ENABLED === 'true';
@@ -181,6 +182,8 @@ function SettingsPage() {
         <h1 className="mt-2 text-2xl font-semibold tracking-tight text-white">Configuración</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Conecta servicios desde el servidor. Las credenciales no se solicitan ni se guardan en el navegador.</p>
       </div>
+
+      {staticExport && <div className="rounded-xl border border-blue-500/20 bg-blue-500/[0.05] p-4 text-xs leading-5 text-blue-100"><p className="font-medium">Publicación en GitHub Pages</p><p className="mt-1 text-blue-100/70">Esta publicación incluye la interfaz y la PWA. GitHub Pages no ejecuta la API ni accede a PostgreSQL; para cargar partidos y activar la ingesta, despliega también el backend en un servicio con funciones de servidor.</p></div>}
 
       <section className="rounded-xl border border-slate-800/90 bg-[#11161f]">
         <div className="border-b border-slate-800/80 px-5 py-4">

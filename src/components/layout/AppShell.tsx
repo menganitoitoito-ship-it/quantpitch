@@ -66,7 +66,8 @@ function PwaControls() {
     window.addEventListener('beforeinstallprompt', captureInstallPrompt);
 
     if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
-      void navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {
+      const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
+      void navigator.serviceWorker.register(`${basePath}/sw.js`, { scope: `${basePath}/` }).catch(() => {
         setNotice('No se pudo activar el modo sin conexión.');
       });
     }

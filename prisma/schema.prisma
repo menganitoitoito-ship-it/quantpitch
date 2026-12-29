@@ -1,0 +1,331 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  ANALYST
+  USER
+}
+
+enum LeagueType {
+  LEAGUE
+  CUP
+}
+
+enum FixtureStatus {
+  SCHEDULED
+  LIVE
+  FINISHED
+  POSTPONED
+  CANCELLED
+  UNKNOWN
+}
+
+enum MatchPeriod {
+  FULL_TIME
+  FIRST_HALF
+  SECOND_HALF
+}
+
+enum MatchEventType {
+  GOAL
+  OWN_GOAL
+  PENALTY_GOAL
+  PENALTY_MISSED
+  YELLOW_CARD
+  SECOND_YELLOW_CARD
+  RED_CARD
+  CORNER
+  SUBSTITUTION
+  OTHER
+}
+
+enum PredictionTargetType {
+  TEAM_MATCH
+  PLAYER_MATCH
+}
+
+model User {
+  id           String            @id @default(cuid())
+  email        String            @unique
+  name         String?
+  passwordHash String
+  role         UserRole          @default(USER)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  alerts       UserAlertConfig[]
+}
+
+model UserAlertConfig {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name             String
+  market           String
+  line             Float?
+  minProbability   Float?
+  minHistoricalPct Float?
+  minSampleSize    Int      @default(5)
+  leagueId         String?
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([userId, isActive])
+}
+
+model League {
+  id         String     @id @default(cuid())
+  externalId String
+  provider   String
+  name       String
+  country    String
+  type       LeagueType
+  logoUrl    String?
+  seasons    Season[]
+  fixtures   Fixture[]
+
+  @@unique([provider, externalId])
+  @@index([country, name])
+}
+
+model Season {
+  id        String    @id @default(cuid())
+  leagueId  String
+  league    League    @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+  year      Int
+  startDate DateTime?
+  endDate   DateTime?
+  isCurrent Boolean   @default(false)
+  fixtures  Fixture[]
+
+  @@unique([leagueId, year])
+  @@index([isCurrent])
+}
+
+model Team {
+  id               String             @id @default(cuid())
+  externalId       String
+  provider         String
+  name             String
+  shortName        String?
+  country          String?
+  logoUrl          String?
+  homeFixtures     Fixture[]          @relation("HomeTeam")
+  awayFixtures     Fixture[]          @relation("AwayTeam")
+  teamMatchStats   TeamMatchStats[]
+  playerMatchStats PlayerMatchStats[]
+  matchEvents      MatchEvent[]
+
+  @@unique([provider, externalId])
+  @@index([name])
+}
+
+model Referee {
+  id            String    @id @default(cuid())
+  externalId    String?
+  normalizedKey String    @unique
+  name          String
+  country       String?
+  fixtures      Fixture[]
+
+  @@index([name])
+}
+
+model Player {
+  id               String             @id @default(cuid())
+  externalId       String
+  provider         String
+  name             String
+  position         String?
+  nationality      String?
+  playerMatchStats PlayerMatchStats[]
+  matchEvents      MatchEvent[]
+  predictions      PredictionRecord[]
+
+  @@unique([provider, externalId])
+  @@index([name])
+}
+
+model Fixture {
+  id                String             @id @default(cuid())
+  externalId        String
+  provider          String
+  leagueId          String
+  league            League             @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+  seasonId          String
+  season            Season             @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  utcDate           DateTime
+  status            FixtureStatus      @default(SCHEDULED)
+  homeTeamId        String
+  homeTeam          Team               @relation("HomeTeam", fields: [homeTeamId], references: [id])
+  awayTeamId        String
+  awayTeam          Team               @relation("AwayTeam", fields: [awayTeamId], references: [id])
+  refereeId         String?
+  referee           Referee?           @relation(fields: [refereeId], references: [id])
+  homeScore         Int?
+  awayScore         Int?
+  homeScoreHalfTime Int?
+  awayScoreHalfTime Int?
+  teamStats         TeamMatchStats[]
+  playerStats       PlayerMatchStats[]
+  events            MatchEvent[]
+  odds              OddsSnapshot[]
+  predictions       PredictionRecord[]
+  updatedAt         DateTime           @updatedAt
+
+  @@unique([provider, externalId])
+  @@index([leagueId, seasonId, utcDate])
+  @@index([status, utcDate])
+  @@index([homeTeamId, utcDate])
+  @@index([awayTeamId, utcDate])
+  @@index([refereeId, utcDate])
+}
+
+model TeamMatchStats {
+  id              String  @id @default(cuid())
+  fixtureId       String
+  fixture         Fixture @relation(fields: [fixtureId], references: [id], onDelete: Cascade)
+  teamId          String
+  team            Team    @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  isHome          Boolean
+  goals           Int?
+  goalsConceded   Int?
+  corners         Int?
+  cornersAgainst  Int?
+  foulsCommitted  Int?
+  foulsDrawn      Int?
+  yellowCards     Int?
+  redCards        Int?
+  shotsTotal      Int?
+  shotsOnTarget   Int?
+  shotsOffTarget  Int?
+  shotsBlocked    Int?
+  offsides        Int?
+  possessionPct   Float?
+  penaltiesScored Int?
+  penaltiesMissed Int?
+  goalkeeperSaves Int?
+  passesTotal     Int?
+  passesAccurate  Int?
+  crosses         Int?
+  duelsWon        Int?
+  throwIns        Int?
+  clearances      Int?
+  expectedGoals   Float?
+
+  @@unique([fixtureId, teamId])
+  @@index([teamId, isHome])
+}
+
+model PlayerMatchStats {
+  id             String  @id @default(cuid())
+  fixtureId      String
+  fixture        Fixture @relation(fields: [fixtureId], references: [id], onDelete: Cascade)
+  playerId       String
+  player         Player  @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  teamId         String
+  team           Team    @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  minutesPlayed  Int?
+  goals          Int?
+  assists        Int?
+  shotsTotal     Int?
+  shotsOnTarget  Int?
+  foulsCommitted Int?
+  foulsDrawn     Int?
+  yellowCards    Int?
+  redCards       Int?
+  offsides       Int?
+  passesTotal    Int?
+  duelsWon       Int?
+
+  @@unique([fixtureId, playerId])
+  @@index([playerId])
+  @@index([teamId])
+}
+
+model MatchEvent {
+  id          String         @id @default(cuid())
+  fixtureId   String
+  fixture     Fixture        @relation(fields: [fixtureId], references: [id], onDelete: Cascade)
+  minute      Int
+  extraMinute Int?
+  period      MatchPeriod
+  type        MatchEventType
+  teamId      String
+  team        Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  playerId    String?
+  player      Player?        @relation(fields: [playerId], references: [id], onDelete: SetNull)
+  detail      String?
+
+  @@index([fixtureId, type, period])
+}
+
+model OddsSnapshot {
+  id        String   @id @default(cuid())
+  fixtureId String
+  fixture   Fixture  @relation(fields: [fixtureId], references: [id], onDelete: Cascade)
+  bookmaker String
+  market    String
+  selection String
+  line      Float?
+  odds      Float
+  fetchedAt DateTime @default(now())
+
+  @@index([fixtureId, market, fetchedAt])
+}
+
+model PredictionRecord {
+  id                     String               @id @default(cuid())
+  fixtureId              String
+  fixture                Fixture              @relation(fields: [fixtureId], references: [id], onDelete: Cascade)
+  targetType             PredictionTargetType
+  playerId               String?
+  player                 Player?              @relation(fields: [playerId], references: [id], onDelete: SetNull)
+  market                 String
+  line                   Float
+  modelName              String
+  modelVersion           String
+  estimatedProbability   Float
+  fairOdds               Float
+  confidenceIntervalLow  Float
+  confidenceIntervalHigh Float
+  sampleSize             Int
+  confidenceLevel        String
+  createdAt              DateTime             @default(now())
+  outcome                PredictionOutcome?
+
+  @@index([fixtureId, market, line])
+  @@index([modelName, createdAt])
+}
+
+model PredictionOutcome {
+  id           String           @id @default(cuid())
+  predictionId String           @unique
+  prediction   PredictionRecord @relation(fields: [predictionId], references: [id], onDelete: Cascade)
+  actualValue  Float
+  isHit        Boolean
+  brierScore   Float
+  settledAt    DateTime         @default(now())
+
+  @@index([settledAt])
+}
+
+model IngestionJobLog {
+  id               String    @id @default(cuid())
+  provider         String
+  jobType          String
+  status           String
+  startedAt        DateTime  @default(now())
+  finishedAt       DateTime?
+  recordsProcessed Int       @default(0)
+  errorMessage     String?
+
+  @@index([provider, startedAt])
+}

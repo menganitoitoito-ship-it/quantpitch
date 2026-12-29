@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background-color: #090b0f;
+  color: #e5e7eb;
+  font-feature-settings: "tnum" on, "lnum" on;
+}
+
+::selection {
+  background: rgb(52 211 153 / 25%);
+  color: #f8fafc;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid rgb(52 211 153 / 75%);
+  outline-offset: 3px;
+}
